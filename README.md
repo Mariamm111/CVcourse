@@ -186,7 +186,7 @@ Occupied (1)       0.98      0.97      0.98      4923
    macro avg       0.94      0.94      0.94      6160
 weighted avg       0.96      0.96      0.96      6160
 ```
-# 🍎 Photogrammetric Fruit & Produce Sizer
+# TIER 2: Photogrammetric Fruit & Produce Sizer
 
 A computer vision pipeline for real-world agricultural sizing and quality grading from a single calibrated top-down photograph. Built with OpenCV and NumPy, this tool segments produce against variable lighting, corrects for 3D spherical parallax bias, extracts metric dimensions (mm and $\text{cm}^2$), and classifies ripeness and surface defects via HSV color profiling.
 
