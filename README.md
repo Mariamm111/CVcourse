@@ -88,3 +88,100 @@ Overhead Image ──▶ Grayscale + Gaussian Blur ──▶ HoughCircles Detect
                                                           │
 Total Value & ◀── 2D Prototype Classifier ◀── Bi-Metallic Calibration +
 Diagnostics        (Diameter + HSV Sat)        Background Normalization
+```
+
+### Supported Denominations
+
+| Denomination | Physical Diameter | Material / Color Profile | Value (EGP) |
+| :--- | :---: | :--- | :---: |
+| **1 EGP** | 25.0 mm | Bi-metallic (Brass center, silver ring) | 1.00 |
+| **50 PT** | 23.0 mm | Brass / Gold-toned | 0.50 |
+| **10 PT** | 23.0 mm | Silver / Nickel-toned (vintage) | 0.10 |
+| **25 PT** | 21.0 mm | Silver / Nickel-toned | 0.25 |
+
+---
+
+## 🚀 Quick Start (Google Colab)
+
+1. Open the notebook in **Google Colab**.
+2. Upload an overhead photo of coins on a plain background (`coins.jpg` or via the interactive upload cell).
+3. Run all cells sequentially to view the detected circles, confidence breakdown, and total EGP value.
+
+### Dependencies
+```bash
+pip install opencv-python numpy matplotlib ipywidgets
+```
+
+---
+
+## 📸 Best Practices for Input Photos
+
+- Capture from directly overhead (90° angle) to minimize perspective distortion.
+- Leave a small gap between coins so adjacent edges do not merge during `HoughCircles` detection.
+- Include at least one **1 EGP** coin in the frame for automatic millimeter scale calibration.
+
+---
+
+## 🔮 Future Improvements
+
+- Add **ArUco marker calibration** so photos without a 1 EGP coin still retain exact millimeter scaling.
+- Implement **watershed segmentation** to separate touching or overlapping coins.
+
+
+# TIER 2: Smart Parking Occupancy Counter
+
+A classical computer vision pipeline that monitors marked parking bays from a single fixed elevated camera, classifies each bay as **Empty** or **Occupied** over time, and logs full-day parking utilization metrics without relying on deep learning object detectors.
+
+---
+
+## Overview
+
+Urban and campus parking lots frequently rely on expensive in-ground magnetic loops or overhead ultrasonic sensors per stall. This project replaces per-stall hardware with a single fixed-view camera and a lightweight 4-stage classical computer vision pipeline:
+
+1. **One-Time Camera & Bay ROI Calibration:** Defines inward-padded Regions of Interest (ROIs) for each parking stall and learns a per-bay empty asphalt edge baseline from early-morning frames.
+2. **Dual-Signal Feature Extraction (MOG2 + Canny Edge Delta):** Combines slow-adapting MOG2 foreground segmentation with per-bay Canny edge density deltas to detect both newly arriving vehicles and cars parked since before recording began.
+3. **Per-Bay Occupancy Classification:** Fuses foreground ratio and edge-density delta thresholds to classify each stall independently.
+4. **Temporal Smoothing:** Applies a 3-frame strict majority-vote sliding window per bay to eliminate single-frame false alarms caused by passing pedestrians, cloud shadows, or lighting flicker.
+
+---
+
+## Dataset
+
+* **Source:** [PKLot Dataset](https://www.kaggle.com/datasets/ammarnassanalhajali/pklot-dataset) (`ammarnassanalhajali/pklot-dataset` via `kagglehub`)
+* **Camera View Evaluated:** `Camera_2` (UFPR05 lot — 40 marked parking bays, 640×640 resolution)
+* **Sequence Tested:** `2013-02-22` (154 chronological frames captured at 5-minute intervals from `06:05` to `18:55`, totaling **6,160 bay-frame evaluations**)
+
+---
+
+## Pipeline Architecture & Engineering Iterations
+
+### V1 Baseline
+* **Method:** Global Canny edge threshold (`edge_ratio > 0.085`) + standard MOG2 background subtraction (`history=60`, default learning rate) + 3-frame smoothing.
+* **Limitations Identified:**
+  * Painted stall markings, curbs, and cracks inside specific ROIs caused false positives when empty (`Empty F1 = 0.65`).
+  * Standard MOG2 absorbed stationary cars into the background model after ~30 minutes, causing false negatives during peak morning hours.
+
+### V2 Calibrated Pipeline (Final)
+* **Per-Bay Edge Baseline Subtraction:** Computes each bay's static empty-asphalt edge density during the first 3 morning frames (`06:05–06:15`) and triggers occupancy on relative edge increase (`edge_delta > 0.045`).
+* **Slow-Adapting Background Model:** Increases background history (`history=300`) with a low learning rate (`learningRate=0.001`) after warm-up so parked cars remain foreground throughout the workday while gradual sun-angle shifts are absorbed.
+* **Strict Majority Temporal Filter:** Requires `> 50%` agreement across a 3-frame `deque` window before flipping a bay's state.
+
+---
+
+## Experimental Results (`2013-02-22`, 40 Bays × 154 Frames)
+
+| Pipeline Version | Overall Accuracy | Macro F1 | Empty F1 | Occupied F1 |
+| :--- | :---: | :---: | :---: | :---: |
+| **V1 Baseline** (Global Thresholds) | 85.57% | 0.78 | 0.65 | 0.91 |
+| **V2 Calibrated** (Per-Bay Baseline + Slow MOG2) | **96.10%** | **0.94** | **0.90** | **0.98** |
+
+### V2 Classification Report
+```text
+              precision    recall  f1-score   support
+
+   Empty (0)       0.90      0.91      0.90      1237
+Occupied (1)       0.98      0.97      0.98      4923
+
+    accuracy                           0.96      6160
+   macro avg       0.94      0.94      0.94      6160
+weighted avg       0.96      0.96      0.96      6160
