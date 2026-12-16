@@ -185,3 +185,57 @@ Occupied (1)       0.98      0.97      0.98      4923
     accuracy                           0.96      6160
    macro avg       0.94      0.94      0.94      6160
 weighted avg       0.96      0.96      0.96      6160
+```
+# 🍎 Photogrammetric Fruit & Produce Sizer
+
+A computer vision pipeline for real-world agricultural sizing and quality grading from a single calibrated top-down photograph. Built with OpenCV and NumPy, this tool segments produce against variable lighting, corrects for 3D spherical parallax bias, extracts metric dimensions (mm and $\text{cm}^2$), and classifies ripeness and surface defects via HSV color profiling.
+
+---
+
+## 🎯 Problem & Motivation
+Manual sizing and visual grading in post-harvest sorting are slow, subjective, and labor-intensive. Standard 2D planar photogrammetry can estimate the size of flat produce (e.g., dates, leafy greens) directly against a reference plane, but introduces systematic overestimation on spherical fruit (e.g., apples, plums, tomatoes) because the fruit's equator sits closer to the camera lens than the ground reference plane. 
+
+This project solves both **shadow-robust segmentation** and **3D pinhole parallax correction** in a lightweight, reproducible Python pipeline.
+
+---
+
+## ⚙️ Pipeline Architecture
+
+1. **Color-Space Shadow Suppression & Hybrid Segmentation**
+   * Converts RGB images to HSV color space to decouple chromaticity from illumination.
+   * Computes a hybrid foreground signal $\max(S, 255 - V)$ that captures high-saturation bright produce (yellow apples) and low-value dark produce (purple plums) while suppressing low-saturation drop shadows on white surfaces.
+   * Applies Gaussian smoothing, Otsu's automatic thresholding within the valid region of interest (ROI), and morphological closing/opening to seal specular glare spots.
+
+2. **Planar Scale Calibration**
+   * Establishes a pixel-to-millimeter conversion factor ($\text{px/mm}$) from a known reference scale on the $Z = 0$ ground plane.
+
+3. **3D Spherical Parallax Correction**
+   * A sphere of true radius $r_{\text{true}}$ resting on $Z = 0$ has its widest cross-section at height $Z = r_{\text{true}}$. Under pinhole projection from camera height $H$, its apparent radius $r_{\text{app}}$ is magnified by $\frac{H}{H - r_{\text{true}}}$.
+   * Recovering the true physical diameter removes the ~11–12% positive bias inherent in naive 2D back-projection:
+     $$r_{\text{true}} = \frac{r_{\text{app}} \cdot H}{H + r_{\text{app}}}$$
+
+4. **Morphological Sizing & Quality Grading (Stretch Goal)**
+   * Fits minimum enclosing circles (equatorial diameter), ellipses (major/minor axes), and contour areas ($\text{cm}^2$).
+   * Erodes interior masks to avoid edge anti-aliasing and analyzes interior HSV distributions to classify produce variety, ripeness, specular bloom/glare, and skin russeting/blemish percentage.
+
+---
+
+## 📊 Sample Results (`fruit.jpg`)
+
+Tested on a `2128 × 3056` top-down capture (`10.38 px/mm`, camera height $H \approx 380\text{ mm}$):
+
+| ID | Produce Type | Raw 2D Diam. | 3D-Corrected Diam. | Surface Analysis | Assigned Grade |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **#1** | Yellow Apple | 87.6 mm | **78.5 mm** | Russet: < 5% | Extra Fancy (Prime) |
+| **#2** | Dark Plum | 55.0 mm | **51.3 mm** | Specular Glare Masked | Grade A (Ripe Dark) |
+| **#3** | Yellow Apple | 82.2 mm | **74.1 mm** | Stem-End Russeting | Grade B (Russeting) |
+| **#4** | Dark Plum | 54.0 mm | **50.4 mm** | Specular Glare Masked | Grade A (Ripe Dark) |
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+```bash
+pip install opencv-python numpy matplotlib
+```
