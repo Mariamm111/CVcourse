@@ -65,3 +65,26 @@ SmartScan is a computer vision-based application that automatically reads and gr
 
 ## Note
 Bubble coordinates are calibrated to a specific answer-sheet layout. An instructor-provided answer key is required for actual grading.
+
+# TIER 1: Egyptian Currency Coin Counter & Sorter
+
+A classical computer vision pipeline in Python & OpenCV that detects, classifies, and totals scattered Egyptian coins from a single overhead photograph—combining geometric circle detection, automatic bi-metallic scale calibration, and 2D feature-space classification.
+
+---
+
+## ✨ Key Features
+
+- **Automatic Bi-Metallic Scale Calibration:** Identifies the bi-metallic signature of a **1 EGP** coin (high-saturation brass core surrounded by a low-saturation silver rim) to dynamically calibrate pixel-to-millimeter ratios without needing an external ruler.
+- **Ambient Lighting Normalization:** Samples background corners in HSV color space to remove warm indoor lighting casts before measuring metallic saturation.
+- **2D Feature-Space Classification:** Resolves size overlaps (such as the ~23 mm **50 PT** brass coin vs. the ~23 mm **10 PT** silver coin) using normalized Euclidean distance across `(Calibrated Diameter, Metallic Saturation)` with softmax confidence scoring.
+- **Diagnostic Dashboard:** Outputs an annotated image with confidence tags alongside a live 2D feature-space scatter plot showing how each coin clusters around its denomination prototype.
+
+---
+
+## 🛠️ Computer Vision Pipeline
+
+```text
+Overhead Image ──▶ Grayscale + Gaussian Blur ──▶ HoughCircles Detection
+                                                          │
+Total Value & ◀── 2D Prototype Classifier ◀── Bi-Metallic Calibration +
+Diagnostics        (Diameter + HSV Sat)        Background Normalization
