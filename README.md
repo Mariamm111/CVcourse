@@ -239,3 +239,46 @@ Tested on a `2128 × 3056` top-down capture (`10.38 px/mm`, camera height $H \ap
 ```bash
 pip install opencv-python numpy matplotlib
 ```
+# TIER 2: Pilgrim ID & Luggage-Tag Rectifier
+
+A computer vision pipeline that rectifies and enhances photos of ID cards and luggage tags captured under harsh, uneven outdoor lighting (such as Hajj and Umrah crowd-logistics environments) so printed text becomes reliably readable by OCR.
+
+---
+
+## Problem Statement
+
+Field photos of pilgrim IDs and luggage tags are rarely flat or evenly lit. Perspective tilt, harsh sunlight, strong shadows, and color casts severely degrade off-the-shelf OCR accuracy. This project combines geometric perspective rectification with an ISP-inspired enhancement stage to produce clean, OCR-ready images.
+
+---
+
+## Pipeline Overview
+
+1. **Card Detection & Homography Rectification**
+   - Grayscale conversion with Gaussian blur to suppress fine text and barcode stripes.
+   - Canny edge detection followed by morphological closing (`cv2.MORPH_CLOSE`) to seal gaps in the outer card border.
+   - External contour filtering with a minimum area threshold (15% of the image area) to ignore internal rectangles like barcodes, QR codes, and ID photos.
+   - 4-point perspective transform (with a `minAreaRect` fallback for rounded or shadowed corners) to warp the card to a flat top-down view.
+
+2. **ISP Stage: Color & Illumination Correction**
+   - **Gray-World White Balance** to neutralize outdoor color casts (warm sunlight vs. cool shadow).
+   - **CLAHE** (Contrast Limited Adaptive Histogram Equalization) applied strictly to the **L (Lightness)** channel in LAB color space to boost local text contrast without distorting colors.
+   - **Shadow Removal / Illumination Normalization** using large-kernel Gaussian background division to flatten uneven lighting gradients for OCR.
+
+3. **OCR Evaluation (Stretch Goal)**
+   - Runs **Tesseract OCR** (`pytesseract`, `--psm 6`) on both the raw photo and the rectified, enhanced output to compare readability and report character accuracy.
+
+---
+
+## Requirements
+
+- Python 3.8+ (designed to run directly in Google Colab)
+- OpenCV (`opencv-python`)
+- NumPy (`numpy`)
+- Matplotlib (`matplotlib`)
+- Tesseract OCR & `pytesseract`
+
+Install dependencies in Colab:
+```bash
+sudo apt install -y tesseract-ocr
+pip install -q pytesseract
+```
