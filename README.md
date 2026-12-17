@@ -1,7 +1,7 @@
 # CVcourse
 A collection of the projects I have made for the computer vision course
 
-# TIER 1: SmartScan – Automatic Document & ID Scanner
+# TIER 1: PRJ1 SmartScan – Automatic Document & ID Scanner
 
 ## Overview
 SmartScan is a Python-based document scanning project developed using OpenCV. It transforms angled photographs of documents into flat, readable digital scans using computer vision and image processing techniques.
@@ -37,7 +37,7 @@ SmartScan is a Python-based document scanning project developed using OpenCV. It
 ## Objective
 To provide an accessible document digitization solution for students and educational institutions by reducing perspective distortion and improving document readability.
 
-# TIER 1: SmartScan – Automated Bubble-Sheet Exam Grader
+# TIER 1: PRJ2 SmartScan – Automated Bubble-Sheet Exam Grader
 
 SmartScan is a computer vision-based application that automatically reads and grades multiple-choice answer sheets using image processing techniques.
 
@@ -66,7 +66,7 @@ SmartScan is a computer vision-based application that automatically reads and gr
 ## Note
 Bubble coordinates are calibrated to a specific answer-sheet layout. An instructor-provided answer key is required for actual grading.
 
-# TIER 1: Egyptian Currency Coin Counter & Sorter
+# TIER 1: PRJ3 Egyptian Currency Coin Counter & Sorter
 
 A classical computer vision pipeline in Python & OpenCV that detects, classifies, and totals scattered Egyptian coins from a single overhead photograph—combining geometric circle detection, automatic bi-metallic scale calibration, and 2D feature-space classification.
 
@@ -128,7 +128,7 @@ pip install opencv-python numpy matplotlib ipywidgets
 - Implement **watershed segmentation** to separate touching or overlapping coins.
 
 
-# TIER 2: Smart Parking Occupancy Counter
+# TIER 2: PRJ4 Smart Parking Occupancy Counter
 
 A classical computer vision pipeline that monitors marked parking bays from a single fixed elevated camera, classifies each bay as **Empty** or **Occupied** over time, and logs full-day parking utilization metrics without relying on deep learning object detectors.
 
@@ -186,7 +186,7 @@ Occupied (1)       0.98      0.97      0.98      4923
    macro avg       0.94      0.94      0.94      6160
 weighted avg       0.96      0.96      0.96      6160
 ```
-# TIER 2: Photogrammetric Fruit & Produce Sizer
+# TIER 2: PRJ5 Photogrammetric Fruit & Produce Sizer
 
 A computer vision pipeline for real-world agricultural sizing and quality grading from a single calibrated top-down photograph. Built with OpenCV and NumPy, this tool segments produce against variable lighting, corrects for 3D spherical parallax bias, extracts metric dimensions (mm and $\text{cm}^2$), and classifies ripeness and surface defects via HSV color profiling.
 
@@ -239,7 +239,7 @@ Tested on a `2128 × 3056` top-down capture (`10.38 px/mm`, camera height $H \ap
 ```bash
 pip install opencv-python numpy matplotlib
 ```
-# TIER 2: Pilgrim ID & Luggage-Tag Rectifier
+# TIER 2: PRJ6 Pilgrim ID & Luggage-Tag Rectifier
 
 A computer vision pipeline that rectifies and enhances photos of ID cards and luggage tags captured under harsh, uneven outdoor lighting (such as Hajj and Umrah crowd-logistics environments) so printed text becomes reliably readable by OCR.
 
@@ -282,3 +282,53 @@ Install dependencies in Colab:
 sudo apt install -y tesseract-ocr
 pip install -q pytesseract
 ```
+# TIER 2: PRJ7 Multi-Exposure HDR Fusion for Harsh Desert Lighting
+
+A Google Colab computer-vision pipeline that merges multi-exposure smartphone brackets into a single High Dynamic Range (HDR) image, recovering detail in both blinding highlights and deep shadows common in harsh outdoor Egyptian lighting.
+
+## Problem Statement
+Single-exposure camera sensors cannot simultaneously capture detail in direct midday sunlight and deep architectural shadows. Outdoor Egyptian scenes—such as sunlit buildings bordered by shaded streets and bright skies—frequently suffer from clipped highlights or crushed shadows. This project implements an end-to-end HDR merging and tone-mapping pipeline to recover both.
+
+## Pipeline Overview
+1. **Capture Exposure Bracket:** A sequence of 3–5 images of the same scene taken at different shutter speeds/EV stops (underexposed to overexposed).
+2. **EXIF Extraction & Sorting:** Reads `ExposureTime` metadata from each JPEG and sorts frames from darkest to brightest (with a brightness-based fallback if EXIF is stripped).
+3. **Image Alignment (`AlignMTB`):** Aligns handheld frames using OpenCV's Median Threshold Bitmap algorithm to compensate for small horizontal and vertical shifts.
+4. **Linearization (Undo Gamma):** Converts sRGB pixel values back to linear radiance using an inverse gamma curve ($\gamma = 2.2$).
+5. **Weighted HDR Merge:** Combines the linearized images into a 32-bit floating-point irradiance map using a hat weighting function that prioritizes well-exposed midtones and down-weights clipped blacks and whites.
+6. **Tone Mapping (HDR → 8-bit LDR):** Compresses the 32-bit HDR map back into a displayable 8-bit image using:
+   - **Drago Tone Mapping** (logarithmic compression)
+   - **Reinhard Tone Mapping** (global photographic tone reproduction)
+   - **Mertens Exposure Fusion** (included as a direct multi-exposure baseline)
+
+## Tech Stack
+- **Python 3** (Google Colab)
+- **OpenCV (`cv2`)** — image alignment, HDR I/O, tone mapping, Mertens fusion
+- **NumPy** — linearization, hat-weighting, floating-point irradiance merge
+- **Pillow (`PIL`)** — EXIF shutter-speed extraction
+- **Matplotlib** — side-by-side comparison grids
+
+## Dataset
+Self-captured 4-frame handheld exposure bracket (`img1.jpg` – `img5.jpg`) of a high-contrast outdoor residential scene (bright sky, sunlit facades, shadowed street and trees).
+
+## Key Engineering Notes
+- **Why manual $\gamma = 2.2$ linearization over `CalibrateDebevec`:** On only 4 slightly shifted smartphone JPEGs (which already have internal camera processing), `CalibrateDebevec` can mis-estimate the Camera Response Function and cause severe color-channel distortion. Using a standard sRGB inverse-gamma curve with a hat-weighted merge produced clean, artifact-free HDR results.
+- **Handheld Ghosting:** `AlignMTB` corrects translational `(x, y)` shifts but not rotational tilt. Using a tripod or bracing the phone against a ledge eliminates minor double-image edges.
+
+## How to Run
+1. Open the notebook in **Google Colab**.
+2. Run **Cell 1** to upload your exposure bracket (`img1.jpg` – `img4.jpg` or any 3–5 bracketed JPEGs).
+3. Run **Cells 2–5** to extract exposure times, align frames, compute the 32-bit HDR merge (`merged_desert.hdr`), and visualize the tone-mapped comparisons.
+4. Run **Cell 6** to save and download `hdr_drago.jpg`, `hdr_reinhard.jpg`, or `hdr_mertens.jpg`.
+
+## Results
+| Method | Notes |
+| --- | --- |
+| Original (Middle Exposure) | Baseline single shot; slightly washed-out sky and darker shadowed street. |
+| Linear Merge + Drago | Strong local contrast; sensitive to `bias` and multiplier tuning. |
+| Linear Merge + Reinhard | Natural sky recovery and lifted street shadows with minimal clipping. |
+| Mertens Exposure Fusion | Sharpest overall color and contrast for handheld smartphone brackets. |
+
+## Future Improvements / Stretch Goals
+- Add rotation/homography-aware alignment (e.g., ECC or ORB feature matching) for fully handheld brackets.
+- Implement ghost removal for moving cars, pedestrians, and swaying trees.
+- Expand dataset with tripod-mounted RAW (`.dng`) brackets across multiple desert lighting conditions.
