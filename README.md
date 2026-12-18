@@ -332,3 +332,63 @@ Self-captured 4-frame handheld exposure bracket (`img1.jpg` – `img5.jpg`) of a
 - Add rotation/homography-aware alignment (e.g., ECC or ORB feature matching) for fully handheld brackets.
 - Implement ghost removal for moving cars, pedestrians, and swaying trees.
 - Expand dataset with tripod-mounted RAW (`.dng`) brackets across multiple desert lighting conditions.
+
+
+# TIER 3: PRJ8 Egyptian Crop Leaf-Disease Classifier
+
+An agricultural-tech computer vision capstone project that classifies common crop leaf diseases (e.g., tomato, date palm) from smartphone photos. This repository compares a **classical ML baseline** against a **transfer-learned CNN** on the exact same stratified data split to measure the real-world accuracy delta.
+
+---
+
+## 🎯 Problem & Motivation
+Early detection of leaf diseases helps farmers reduce crop loss and avoid unnecessary pesticide use. This project tests two approaches side by side:
+1. **Week 11 — Classical Baseline:** Handcrafted color (HSV histograms) and texture (Local Binary Patterns) features paired with a cosine/L2-normalized **k-Nearest Neighbors (kNN)** classifier.
+2. **Week 12 — Transfer Learning:** A pretrained **MobileNetV2** backbone with frozen feature layers and a newly trained classification head (`Dropout(0.3) → Linear`).
+
+---
+
+## 📊 Results (Fill In After Running Cell 8)
+
+All models are evaluated on the **identical stratified test split** (`splits.csv`).
+
+| Model | Features / Architecture | Test Accuracy | Macro-F1 | Notes |
+| :--- | :--- | :---: | :---: | :--- |
+| **Week 11 Baseline** | HSV + LBP + kNN (`k = __`) | `__%` | `__` | Fast CPU baseline |
+| **Week 12 CNN** | Frozen MobileNetV2 + Linear Head | `__%` | `__` | Trained 8 epochs on Colab T4 GPU |
+| **Accuracy Delta** | `CNN − kNN` | **`+__%`** | **`+__`** | Transfer learning gain |
+
+*(Optional)* **Local Field Evaluation:** Add accuracy on your self-captured outdoor Egyptian leaf photos here to highlight the lab-to-field domain shift.
+
+---
+
+## 🗂️ Dataset
+* **Public Dataset:** PlantVillage (Tomato subset — 10 classes including Healthy, Early/Late Blight, Leaf Mold, Septoria Leaf Spot, Bacterial Spot, Spider Mites, Target Spot, Yellow Leaf Curl Virus, and Mosaic Virus), sourced from Kaggle (`emmarex/plantdisease`).
+* **Local Holdout Set *(optional)*:** Self-captured phone photos of local leaves in natural sunlight to test real-world generalization.
+* **Split Strategy:** 70% Train / 15% Validation / 15% Test (stratified, saved once to `splits.csv` with `SEED = 42` so both pipelines are 100% reproducible).
+
+---
+
+## 🚀 How to Run (Google Colab)
+1. Open the notebook in **Google Colab**.
+2. Go to **Runtime → Change runtime type → T4 GPU**.
+3. Upload your Kaggle API token (`kaggle.json`) when prompted in **Cell 2** (or point `DATA_DIR` to your Google Drive folder).
+4. Run the cells in order:
+   * **Cell 1–3:** Setup, dataset download, and shared stratified split (`splits.csv`).
+   * **Cell 4–5:** Week 11 parallel HSV + LBP feature extraction and kNN baseline + confusion matrix.
+   * **Cell 6–7:** Week 12 PyTorch `DataLoader` (`num_workers=0`) and frozen MobileNetV2 training.
+   * **Cell 8:** Final test evaluation, accuracy-delta chart, and comparison metrics.
+   * **Cell 9:** Quick in-Colab **Gradio** web demo (`share=True`).
+
+---
+
+## 🛠️ Tech Stack
+* **Python**, **PyTorch** & **torchvision** (MobileNetV2 transfer learning)
+* **scikit-learn**, **scikit-image** (LBP), **OpenCV** (HSV color histograms)
+* **NumPy**, **Pandas**, **Matplotlib**, **Seaborn**
+* **Gradio** (interactive upload demo / Hugging Face Spaces stretch goal)
+
+---
+
+
+## 📄 Stretch Goal: Hugging Face Spaces Demo
+To deploy the trained model (`best_mobilenetv2.pt`) as a live web app where users upload a leaf photo for an instant diagnosis, see `app.py` and `requirements.txt` for Gradio on Hugging Face Spaces.
