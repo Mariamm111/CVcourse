@@ -357,7 +357,7 @@ All models are evaluated on the **identical stratified test split** (`splits.csv
 | **Week 12 CNN** | Frozen MobileNetV2 + Linear Head | `__%` | `__` | Trained 8 epochs on Colab T4 GPU |
 | **Accuracy Delta** | `CNN − kNN` | **`+__%`** | **`+__`** | Transfer learning gain |
 
-*(Optional)* **Local Field Evaluation:** Add accuracy on your self-captured outdoor Egyptian leaf photos here to highlight the lab-to-field domain shift.
+
 
 ---
 
@@ -420,3 +420,58 @@ Dashcam Frame
   → Temporal Smoothing (EMA across frames)
   → Vehicle-Edge Density Check + LDW Overlay
 ```
+
+# TIER 3: PRJ10 Medical Imaging Screening Classifier
+
+A binary medical image screening pipeline built with **PyTorch** and **transfer learning** to classify medical images (e.g., retinal fundus photographs from **APTOS 2019 Diabetic Retinopathy** or **Chest X-Ray Pneumonia**) into **Normal** vs. **Abnormal**, with class-imbalance handling, occlusion-map interpretability, and severity-stratified evaluation.
+
+---
+
+## Project Overview
+
+* **Problem:** Automated binary screening of medical images (`0 = Normal`, `1 = Abnormal`).
+* **Model Architecture:** Transfer-learned **ResNet50** (frozen ImageNet-pretrained backbone + custom MLP classification head with Dropout).
+* **Imbalance Handling:** Stratified train/validation/test splits and weighted binary cross-entropy loss (`pos_weight`).
+* **Evaluation:** Confusion matrix, precision, recall (sensitivity), specificity, F1-score, and ROC-AUC.
+* **Interpretability:** Sliding-window **occlusion sensitivity maps** to visualize which regions drive abnormality predictions.
+* **Stretch Goal:** Stratified performance breakdown by **severity grade** (`0–4`) to reveal how detection sensitivity varies from mild to severe cases.
+
+---
+
+## Dataset
+
+Default dataset: **[APTOS 2019 Diabetic Retinopathy](https://www.kaggle.com/datasets/mariaherrerot/aptos2019)** (automatically downloaded via `kagglehub`).
+
+| Original Grade | Clinical Meaning | Binary Screening Label |
+| :---: | :--- | :---: |
+| `0` | No Diabetic Retinopathy | `0` (Normal) |
+| `1` | Mild DR | `1` (Abnormal) |
+| `2` | Moderate DR | `1` (Abnormal) |
+| `3` | Severe DR | `1` (Abnormal) |
+| `4` | Proliferative DR | `1` (Abnormal) |
+
+> **Alternative Dataset:** To use **Chest X-Ray Pneumonia** (`paultimothymooney/chest-xray-pneumonia`), swap the `kagglehub.dataset_download()` ID, load images with `torchvision.datasets.ImageFolder`, and stratify the final evaluation using the `_bacteria_` / `_virus_` filename tags.
+
+---
+
+## Pipeline Summary
+
+1. **Setup & Reproducibility:** Configure Colab T4 GPU, install dependencies, and fix random seeds.
+2. **Data Loading & EDA:** Download the dataset via `kagglehub`, map severity grades to binary labels, and plot class distributions.
+3. **Stratified Split:** 70% Train / 15% Validation / 15% Test split stratified on the original severity grade.
+4. **Preprocessing & Augmentation:** Resize to `224×224`, random horizontal flip, rotation (`±15°`), color jitter (train only), and ImageNet normalization.
+5. **Model Training:** Freeze ResNet50 backbone, train the custom classification head with `Adam` (`lr=1e-3`) and `BCEWithLogitsLoss(pos_weight=...)`, saving the best checkpoint by validation loss.
+6. **Evaluation:** Generate the classification report, confusion matrix, and ROC curve on the held-out test set.
+7. **Interpretability:** Compute and overlay an occlusion sensitivity heatmap on a sample abnormal image.
+8. **Stratified Analysis:** Report specificity (Grade `0`) and recall (Grades `1–4`) across each severity level.
+
+---
+
+## Requirements
+
+* **Google Colab** with **T4 GPU** enabled (`Runtime → Change runtime type → T4 GPU`).
+* **Kaggle account** (for `kagglehub` dataset download).
+* Python packages:
+  ```bash
+  pip install kagglehub scikit-learn matplotlib seaborn pillow torch torchvision tqdm
+  ```
