@@ -392,3 +392,31 @@ All models are evaluated on the **identical stratified test split** (`splits.csv
 
 ## 📄 Stretch Goal: Hugging Face Spaces Demo
 To deploy the trained model (`best_mobilenetv2.pt`) as a live web app where users upload a leaf photo for an instant diagnosis, see `app.py` and `requirements.txt` for Gradio on Hugging Face Spaces.
+
+# TIER 1:PRJ9 Ring-Road Lane & Vehicle-Edge Detector
+
+A classical, **auditable** computer vision pipeline for highway lane-marking detection, vehicle-edge alerting, and lane-departure warning (LDW) — designed for Cairo Ring-Road-style dashcam footage where every threshold and decision rule can be inspected line by line, unlike a black-box CNN.
+
+---
+
+## Key Features
+- **100% Explainable Pipeline:** Pure OpenCV + NumPy. No neural networks, no hidden weights, no GPU required.
+- **Centralized Audit Config:** Every tunable threshold lives in a single `CONFIG` dictionary for straightforward regulatory review and parameter tuning.
+- **Temporal Smoothing:** Exponential Moving Average (EMA) stabilizes left and right lane estimates across frames and bridges brief gaps in faded paint or shadows.
+- **Vehicle-Edge Alerting:** Monitors Canny edge density in a central forward zone directly ahead of the vehicle to flag close-range obstacles/vehicles.
+- **Lane-Departure Warning (LDW):** Estimates lateral offset from the lane center (in meters, assuming a 3.6 m standard highway lane) and triggers a visual drift alert when exceeding `±0.45 m`.
+- **Quantitative Robustness Reporting:** Automatically logs FPS, left/right/both lane detection hit rates, LDW alert rate, and vehicle-edge alert rate across test clips.
+
+---
+
+## Pipeline Architecture
+```text
+Dashcam Frame
+  → Grayscale + Gaussian Blur
+  → Canny Edge Detection
+  → Trapezoidal ROI Mask
+  → Probabilistic Hough Transform (HoughLinesP)
+  → Slope-Based Left/Right Lane Separation & Length-Weighted Fit
+  → Temporal Smoothing (EMA across frames)
+  → Vehicle-Edge Density Check + LDW Overlay
+```
